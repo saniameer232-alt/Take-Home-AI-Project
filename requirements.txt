@@ -1,0 +1,11 @@
+# Required Python Packages for the project
+# CSV dataset read/clean karna
+pandas
+# Numerical calculations
+numpy
+# TF-IDF + similarity/ranking
+scikit-learn
+# Chat UI
+streamlit
+# Environment/config variables
+python-dotenv

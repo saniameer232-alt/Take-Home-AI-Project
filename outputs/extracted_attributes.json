@@ -1,0 +1,401 @@
+[
+    {
+        "product_id": "P001",
+        "category": "footwear",
+        "brand": "StormGuard",
+        "title": "StormGuard Lightweight Waterproof Running Shoe",
+        "price_usd": 89.5,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": true,
+            "lightweight": true,
+            "materials": [
+                "synthetic",
+                "mesh"
+            ],
+            "uses": [
+                "running"
+            ]
+        }
+    },
+    {
+        "product_id": "P002",
+        "category": "footwear",
+        "brand": "TrailFox",
+        "title": "TrailFox Lightweight Trail Runner",
+        "price_usd": 64.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": true,
+            "lightweight": true,
+            "materials": [
+                "mesh"
+            ],
+            "uses": [
+                "running"
+            ]
+        }
+    },
+    {
+        "product_id": "P003",
+        "category": "footwear",
+        "brand": "UrbanStep",
+        "title": "UrbanStep Canvas Sneaker",
+        "price_usd": 49.99,
+        "rating": 4.1,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": true,
+            "materials": [
+                "canvas",
+                "rubber"
+            ],
+            "uses": [
+                "walking",
+                "casual"
+            ]
+        }
+    },
+    {
+        "product_id": "P004",
+        "category": "footwear",
+        "brand": "PeakRun",
+        "title": "PeakRun Performance Running Shoe",
+        "price_usd": 79.99,
+        "rating": 4.5,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": true,
+            "materials": [
+                "mesh"
+            ],
+            "uses": [
+                "running"
+            ]
+        }
+    },
+    {
+        "product_id": "P005",
+        "category": "footwear",
+        "brand": "CozyStep",
+        "title": "CozyStep Everyday Slip-On",
+        "price_usd": 39.99,
+        "rating": 4.2,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "rubber",
+                "textile"
+            ],
+            "uses": [
+                "casual"
+            ]
+        }
+    },
+    {
+        "product_id": "P006",
+        "category": "electronics",
+        "brand": "SonicPulse",
+        "title": "SonicPulse Lite Wireless Earbuds",
+        "price_usd": 24.99,
+        "rating": 4.2,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P007",
+        "category": "electronics",
+        "brand": "SonicPulse",
+        "title": "SonicPulse Pro Wireless Earbuds",
+        "price_usd": 59.99,
+        "rating": 4.5,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P008",
+        "category": "electronics",
+        "brand": "SoundNest",
+        "title": "SoundNest Mini Bluetooth Speaker",
+        "price_usd": 34.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P009",
+        "category": "electronics",
+        "brand": "VisionTech",
+        "title": "VisionTech Compact Webcam",
+        "price_usd": 44.99,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P010",
+        "category": "home",
+        "brand": "HomeEase",
+        "title": "HomeEase Memory Foam Pillow",
+        "price_usd": 32.99,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P011",
+        "category": "home",
+        "brand": "WarmNest",
+        "title": "WarmNest Weighted Throw Blanket",
+        "price_usd": 54.99,
+        "rating": 4.6,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "glass"
+            ],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P012",
+        "category": "home",
+        "brand": "BrightLiving",
+        "title": "BrightLiving LED Desk Lamp",
+        "price_usd": 27.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": [
+                "study"
+            ]
+        }
+    },
+    {
+        "product_id": "P013",
+        "category": "beauty",
+        "brand": "PureGlow",
+        "title": "PureGlow Hydrating Face Moisturizer",
+        "price_usd": 18.99,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": true,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P014",
+        "category": "beauty",
+        "brand": "GlowCare",
+        "title": "GlowCare Vitamin C Serum",
+        "price_usd": 22.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": true,
+            "materials": [],
+            "uses": [
+                "skincare"
+            ]
+        }
+    },
+    {
+        "product_id": "P015",
+        "category": "beauty",
+        "brand": "SilkTouch",
+        "title": "SilkTouch Hand Cream",
+        "price_usd": 11.99,
+        "rating": 4.5,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P016",
+        "category": "sports",
+        "brand": "FlexFit",
+        "title": "FlexFit Resistance Band Set",
+        "price_usd": 29.99,
+        "rating": 4.5,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": [
+                "home workouts"
+            ]
+        }
+    },
+    {
+        "product_id": "P017",
+        "category": "sports",
+        "brand": "HydraGo",
+        "title": "HydraGo Insulated Sports Bottle",
+        "price_usd": 24.99,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "stainless steel"
+            ],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P018",
+        "category": "sports",
+        "brand": "RunTrack",
+        "title": "RunTrack Lightweight Running Belt",
+        "price_usd": 19.99,
+        "rating": 4.2,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": true,
+            "materials": [],
+            "uses": [
+                "running"
+            ]
+        }
+    },
+    {
+        "product_id": "P019",
+        "category": "kitchen",
+        "brand": "ChefMate",
+        "title": "ChefMate Nonstick Frying Pan",
+        "price_usd": 31.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P020",
+        "category": "kitchen",
+        "brand": "BrewPro",
+        "title": "BrewPro Electric Coffee Grinder",
+        "price_usd": 26.99,
+        "rating": 4.2,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "stainless steel"
+            ],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P021",
+        "category": "kitchen",
+        "brand": "FreshBox",
+        "title": "FreshBox Glass Food Container Set",
+        "price_usd": 36.99,
+        "rating": 4.6,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "glass"
+            ],
+            "uses": []
+        }
+    },
+    {
+        "product_id": "P022",
+        "category": "outdoor",
+        "brand": "CampLite",
+        "title": "CampLite Compact Camping Lantern",
+        "price_usd": 28.99,
+        "rating": 4.4,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": [
+                "camping"
+            ]
+        }
+    },
+    {
+        "product_id": "P023",
+        "category": "outdoor",
+        "brand": "RainPeak",
+        "title": "RainPeak Packable Waterproof Jacket",
+        "price_usd": 69.99,
+        "rating": 4.5,
+        "attributes": {
+            "waterproof": true,
+            "lightweight": true,
+            "materials": [],
+            "uses": [
+                "hiking"
+            ]
+        }
+    },
+    {
+        "product_id": "P024",
+        "category": "outdoor",
+        "brand": "TrailCamp",
+        "title": "TrailCamp Insulated Hiking Mug",
+        "price_usd": 21.99,
+        "rating": 4.3,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [
+                "stainless steel"
+            ],
+            "uses": [
+                "camping",
+                "hiking"
+            ]
+        }
+    },
+    {
+        "product_id": "P025",
+        "category": "toys",
+        "brand": "BuildBuddy",
+        "title": "BuildBuddy Magnetic Building Blocks",
+        "price_usd": 29.99,
+        "rating": 4.7,
+        "attributes": {
+            "waterproof": false,
+            "lightweight": false,
+            "materials": [],
+            "uses": []
+        }
+    }
+]
