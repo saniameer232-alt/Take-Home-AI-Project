@@ -12,5 +12,3 @@ dependencies = [
     "uvicorn[standard]>=0.30"
 ]
 
-[tool.vercel]
-entrypoint = "api:app"
