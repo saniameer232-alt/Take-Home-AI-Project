@@ -1,11 +1,16 @@
-# Required Python Packages for the project
-# CSV dataset read/clean karna
+﻿# Data processing
 pandas
-# Numerical calculations
 numpy
-# TF-IDF + similarity/ranking
+
+# Machine learning and retrieval
 scikit-learn
-# Chat UI
+
+# Frontend
 streamlit
-# Environment/config variables
+
+# Environment variables
 python-dotenv
+
+# Backend API
+fastapi>=0.115
+uvicorn[standard]>=0.30
