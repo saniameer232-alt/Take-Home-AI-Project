@@ -28,7 +28,6 @@ DEFAULT_API_URL = (
 
 BACKEND_API_URL = os.getenv("BACKEND_API_URL", DEFAULT_API_URL)
 
-# Safely read Streamlit Cloud secrets if available
 try:
     if "BACKEND_API_URL" in st.secrets:
         BACKEND_API_URL = st.secrets["BACKEND_API_URL"]
@@ -59,6 +58,31 @@ def get_recommendations(query, top_k=5):
 
 
 # -----------------------------------------
+# GREETING DETECTION
+# -----------------------------------------
+
+def is_greeting(query):
+
+    normalized_query = query.lower().strip()
+
+    normalized_query = normalized_query.strip("!.,? ")
+
+    greetings = {
+        "hi",
+        "hello",
+        "hey",
+        "hii",
+        "hiii",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "how are you"
+    }
+
+    return normalized_query in greetings
+
+
+# -----------------------------------------
 # PRODUCT DISPLAY
 # -----------------------------------------
 
@@ -78,11 +102,6 @@ def display_product(product, heading=None, requirements=None):
     if rating is not None:
         st.write(f"⭐ Rating: {float(rating):.1f} / 5")
 
-    warning = product.get("review_warning")
-
-    if warning:
-        st.warning(f"⚠️ {warning}")
-
     # Customer reviews
     reviews = product.get("reviews", [])
 
@@ -100,7 +119,6 @@ def display_product(product, heading=None, requirements=None):
 
     if requirements:
 
-        # Budget information
         budget = requirements.get("budget")
 
         if budget is not None and price is not None:
@@ -149,42 +167,45 @@ if query:
 
     with st.chat_message("assistant"):
 
-        with st.spinner("Finding the best products..."):
+        # Handle greetings without calling the backend
+        if is_greeting(query):
 
-            try:
+            answer = (
+                "Hello! 👋 Welcome to the Product Recommendation Assistant.\n\n"
+                "I can help you find products based on your needs, budget, "
+                "and preferences.\n\n"
+                "What product are you looking for today? "
+                "For example: running shoes, wireless earbuds, "
+                "or outdoor products."
+            )
 
-                # Call deployed FastAPI backend
-                data = get_recommendations(
-                    query,
-                    top_k=5
-                )
+            st.markdown(answer)
 
-                if data.get("status") != "success":
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": answer
+            })
 
-                    st.error(
-                        data.get(
+        else:
+
+            with st.spinner("Finding the best products..."):
+
+                try:
+
+                    # Call deployed FastAPI backend
+                    data = get_recommendations(
+                        query,
+                        top_k=5
+                    )
+
+                    if data.get("status") != "success":
+
+                        answer = data.get(
                             "message",
                             "Unable to get recommendations."
                         )
-                    )
 
-                else:
-
-                    requirements = data.get(
-                        "requirements",
-                        {}
-                    )
-
-                    # Clarification
-                    if requirements.get("needs_clarification"):
-
-                        answer = (
-                            "What type of product are you looking for?\n\n"
-                            "For example: running shoes, wireless earbuds, "
-                            "outdoor products, or another product."
-                        )
-
-                        st.write(answer)
+                        st.error(answer)
 
                         st.session_state.messages.append({
                             "role": "assistant",
@@ -193,99 +214,141 @@ if query:
 
                     else:
 
-                        best_match = data.get("best_match")
-
-                        other_options = data.get(
-                            "other_options",
-                            []
+                        requirements = data.get(
+                            "requirements",
+                            {}
                         )
 
-                        if not best_match:
+                        # Clarification
+                        if requirements.get("needs_clarification"):
 
-                            st.warning(
-                                "Sorry, no suitable products were found."
+                            answer = (
+                                "What type of product are you looking for?\n\n"
+                                "For example: running shoes, wireless earbuds, "
+                                "outdoor products, or another product."
                             )
 
-                        else:
-
-                            # Best Match
-                            st.markdown("## 🥇 Best Match")
-
-                            display_product(
-                                best_match,
-                                requirements=requirements
-                            )
-
-                            # Backend messages
-                            messages = data.get("messages", [])
-
-                            for message in messages:
-                                st.info(message)
-
-                            # Other Options
-                            if other_options:
-
-                                st.markdown("---")
-                                st.markdown("## Other Options")
-
-                                for product in other_options:
-
-                                    with st.container():
-
-                                        display_product(
-                                            product,
-                                            requirements=requirements
-                                        )
-
-                                        st.divider()
-
-                            # Optional Upgrade
-                            upgrade = data.get("optional_upgrade")
-
-                            if upgrade:
-
-                                st.markdown("## 💡 Optional Upgrade")
-
-                                if isinstance(upgrade, dict):
-                                    display_product(upgrade)
-                                else:
-                                    st.write(upgrade)
-
-                            # Save assistant response
-                            assistant_text = (
-                                f"Best Match: {best_match.get('title', 'Product')}"
-                            )
+                            st.write(answer)
 
                             st.session_state.messages.append({
                                 "role": "assistant",
-                                "content": assistant_text
+                                "content": answer
                             })
 
-            except requests.exceptions.Timeout:
+                        else:
 
-                st.error(
-                    "The backend is taking too long to respond. "
-                    "Please try again."
-                )
+                            best_match = data.get("best_match")
 
-            except requests.exceptions.ConnectionError:
+                            other_options = data.get(
+                                "other_options",
+                                []
+                            )
 
-                st.error(
-                    "Unable to connect to the backend API. "
-                    "Please check the deployment."
-                )
+                            if not best_match:
 
-            except requests.exceptions.HTTPError as error:
+                                answer = (
+                                    "Sorry, no suitable products were found. "
+                                    "Please try another search."
+                                )
 
-                st.error(
-                    f"Backend API error: {error}"
-                )
+                                st.warning(answer)
 
-            except Exception as error:
+                                st.session_state.messages.append({
+                                    "role": "assistant",
+                                    "content": answer
+                                })
 
-                st.error(
-                    f"Something went wrong: {error}"
-                )
+                            else:
+
+                                # Best Match
+                                st.markdown("## 🥇 Best Match")
+
+                                display_product(
+                                    best_match,
+                                    requirements=requirements
+                                )
+
+                                # Backend messages
+                                backend_messages = data.get("messages", [])
+
+                                for message in backend_messages:
+                                    st.info(message)
+
+                                # Other Options
+                                if other_options:
+
+                                    st.markdown("---")
+                                    st.markdown("## Other Options")
+
+                                    for product in other_options:
+
+                                        with st.container():
+
+                                            display_product(
+                                                product,
+                                                requirements=requirements
+                                            )
+
+                                            st.divider()
+
+                                # Optional Upgrade
+                                upgrade = data.get("optional_upgrade")
+
+                                if upgrade:
+
+                                    st.markdown("## 💡 Optional Upgrade")
+
+                                    if isinstance(upgrade, dict):
+                                        display_product(upgrade)
+                                    else:
+                                        st.write(upgrade)
+
+                                # Save assistant response
+                                assistant_text = (
+                                    f"Best Match: "
+                                    f"{best_match.get('title', 'Product')}"
+                                )
+
+                                st.session_state.messages.append({
+                                    "role": "assistant",
+                                    "content": assistant_text
+                                })
+
+                except requests.exceptions.Timeout:
+
+                    answer = (
+                        "The backend is taking too long to respond. "
+                        "Please try again."
+                    )
+
+                    st.error(answer)
+
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
+
+                except requests.exceptions.ConnectionError:
+
+                    answer = (
+                        "Unable to connect to the backend API. "
+                        "Please check the deployment."
+                    )
+
+                    st.error(answer)
+
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
+
+                except requests.exceptions.HTTPError as error:
+
+                    st.error(f"Backend API error: {error}")
+
+                except Exception as error:
+
+                    st.error(f"Something went wrong: {error}")
 
 
 # -----------------------------------------
