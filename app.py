@@ -1,328 +1,299 @@
 
-import pandas as pd
+import os
+import requests
 import streamlit as st
 
-from src.query_processor import process_query
-from src.ranker import rank_products, df
 
+# -----------------------------------------
+# PAGE CONFIGURATION
+# -----------------------------------------
 
 st.set_page_config(
     page_title="Product Recommendation Assistant",
-    page_icon="🛍️"
+    page_icon="🛍️",
+    layout="wide"
 )
 
 st.title("🛍️ Product Recommendation Assistant")
+st.caption("AI-powered conversational product recommendations")
 
 
-query = st.chat_input("What product are you looking for?")
+# -----------------------------------------
+# BACKEND API CONNECTION
+# -----------------------------------------
+
+DEFAULT_API_URL = (
+    "https://take-home-ai-project-ay54-c2jg77sbh-sania-mir.vercel.app"
+)
+
+BACKEND_API_URL = os.getenv("BACKEND_API_URL", DEFAULT_API_URL)
+
+# Safely read Streamlit Cloud secrets if available
+try:
+    if "BACKEND_API_URL" in st.secrets:
+        BACKEND_API_URL = st.secrets["BACKEND_API_URL"]
+except Exception:
+    pass
+
+BACKEND_API_URL = BACKEND_API_URL.rstrip("/")
+
+
+def get_recommendations(query, top_k=5):
+
+    endpoint = f"{BACKEND_API_URL}/recommend"
+
+    payload = {
+        "query": query,
+        "top_k": top_k
+    }
+
+    response = requests.post(
+        endpoint,
+        json=payload,
+        timeout=60
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# -----------------------------------------
+# PRODUCT DISPLAY
+# -----------------------------------------
+
+def display_product(product, heading=None, requirements=None):
+
+    if heading:
+        st.markdown(f"### {heading}")
+
+    st.markdown(f"**{product.get('title', 'Product')}**")
+
+    price = product.get("price_usd")
+    rating = product.get("average_rating")
+
+    if price is not None:
+        st.write(f"💰 Price: ${float(price):.2f}")
+
+    if rating is not None:
+        st.write(f"⭐ Rating: {float(rating):.1f} / 5")
+
+    warning = product.get("review_warning")
+
+    if warning:
+        st.warning(f"⚠️ {warning}")
+
+    # Customer reviews
+    reviews = product.get("reviews", [])
+
+    if reviews:
+        st.write("**Customer Reviews:**")
+
+        for review in reviews:
+            st.write(f"• {review}")
+
+    # Waterproof information
+    waterproof_message = product.get("waterproof_message")
+
+    if waterproof_message:
+        st.info(waterproof_message)
+
+    if requirements:
+
+        # Budget information
+        budget = requirements.get("budget")
+
+        if budget is not None and price is not None:
+
+            if float(price) <= float(budget):
+                st.success("✅ Within your budget.")
+
+            else:
+                difference = float(price) - float(budget)
+
+                st.warning(
+                    f"⚠️ ${difference:.2f} over your budget."
+                )
+
+
+# -----------------------------------------
+# CHAT INTERFACE
+# -----------------------------------------
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+
+# Display previous messages
+for message in st.session_state.messages:
+
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+
+# User input
+query = st.chat_input(
+    "What product are you looking for?"
+)
 
 
 if query:
-    st.chat_message("user").write(query)
+
+    st.session_state.messages.append({
+        "role": "user",
+        "content": query
+    })
+
+    with st.chat_message("user"):
+        st.write(query)
 
     with st.chat_message("assistant"):
 
-        requirements = process_query(query)
+        with st.spinner("Finding the best products..."):
 
-        # -----------------------------------
-        # Clarification
-        # -----------------------------------
+            try:
 
-        if requirements["needs_clarification"]:
-
-            st.write("What type of product are you looking for?")
-
-            st.write(
-                "For example: running shoes, "
-                "wireless earbuds, outdoor products, "
-                "or another product."
-            )
-
-        else:
-
-            ranked = rank_products(query, top_k=5)
-
-            # -----------------------------------
-            # No results
-            # -----------------------------------
-
-            if ranked.empty:
-
-                st.warning(
-                    "Sorry, no suitable products were found."
+                # Call deployed FastAPI backend
+                data = get_recommendations(
+                    query,
+                    top_k=5
                 )
 
-            else:
+                if data.get("status") != "success":
 
-                # -----------------------------------
-                # Best Match
-                # -----------------------------------
-
-                best = ranked.iloc[0]
-
-                st.write("### 🥇 Best Match")
-
-                st.write(
-                    f"**{best['title']}**"
-                )
-
-                st.write(
-                    f"Price: ${float(best['price_usd']):.2f}"
-                )
-
-                st.write(
-                    f"Rating: "
-                    f"{float(best['average_rating']):.1f} / 5"
-                )
-
-                # -----------------------------------
-                # Uses
-                # -----------------------------------
-
-                if requirements["uses"]:
-
-                    st.write(
-                        "It matches your "
-                        + ", ".join(requirements["uses"])
-                        + " requirement."
+                    st.error(
+                        data.get(
+                            "message",
+                            "Unable to get recommendations."
+                        )
                     )
 
-                # -----------------------------------
-                # Lightweight
-                # -----------------------------------
+                else:
 
-                if requirements["attributes"].get("lightweight"):
-
-                    st.write(
-                        "It matches the lightweight requirement."
+                    requirements = data.get(
+                        "requirements",
+                        {}
                     )
 
-                # -----------------------------------
-                # Waterproof / Rain
-                # -----------------------------------
+                    # Clarification
+                    if requirements.get("needs_clarification"):
 
-                if requirements["attributes"].get("waterproof"):
-
-                    product_row = df[
-                        df["product_id"] == best["product_id"]
-                    ].iloc[0]
-
-                    product_text = (
-                        str(product_row["description"])
-                        + " "
-                        + str(product_row["review_snippets"])
-                    ).lower()
-
-                    if (
-                        "not waterproof" in product_text
-                        or "not specifically waterproof" in product_text
-                        or "feet get wet quickly" in product_text
-                        or "not suitable for rainy weather" in product_text
-                    ):
-
-                        st.warning(
-                            "⚠️ This product has information suggesting "
-                            "it may not be suitable for rain."
+                        answer = (
+                            "What type of product are you looking for?\n\n"
+                            "For example: running shoes, wireless earbuds, "
+                            "outdoor products, or another product."
                         )
 
-                    elif "waterproof" in product_text:
+                        st.write(answer)
 
-                        st.write(
-                            "It matches the waterproof requirement."
-                        )
+                        st.session_state.messages.append({
+                            "role": "assistant",
+                            "content": answer
+                        })
 
                     else:
 
-                        st.warning(
-                            "⚠️ This product does not clearly meet "
-                            "the waterproof requirement."
+                        best_match = data.get("best_match")
+
+                        other_options = data.get(
+                            "other_options",
+                            []
                         )
 
-                # -----------------------------------
-                # Budget
-                # -----------------------------------
-
-                if requirements["budget"] is not None:
-
-                    budget = requirements["budget"]
-                    price = float(best["price_usd"])
-
-                    if price <= budget:
-
-                        st.success(
-                            "✅ Within your budget."
-                        )
-
-                    else:
-
-                        difference = price - budget
-
-                        st.warning(
-                            f"⚠️ This product is "
-                            f"${difference:.2f} over your budget."
-                        )
-
-                        st.write(
-                            "Trade-off: It better matches "
-                            "your requested attributes."
-                        )
-
-                # -----------------------------------
-                # Review Warning
-                # -----------------------------------
-
-                if (
-                    "review_warning" in best.index
-                    and pd.notna(best["review_warning"])
-                    and str(best["review_warning"]).strip()
-                ):
-
-                    st.warning(
-                        f"⚠️ Review warning: "
-                        f"{best['review_warning']}"
-                    )
-
-                # -----------------------------------
-                # Other Options
-                # -----------------------------------
-
-                other_options = ranked.iloc[1:].copy()
-
-                if not other_options.empty:
-
-                    st.write("### Other Options")
-
-                    for _, product in other_options.iterrows():
-
-                        st.write(
-                            f"**{product['title']}**"
-                        )
-
-                        st.write(
-                            f"Price: "
-                            f"${float(product['price_usd']):.2f}"
-                        )
-
-                        st.write(
-                            f"Rating: "
-                            f"{float(product['average_rating']):.1f} / 5"
-                        )
-
-                        other_row = df[
-                            df["product_id"]
-                            == product["product_id"]
-                        ].iloc[0]
-
-                        # -----------------------------------
-                        # Single Review Warning
-                        # -----------------------------------
-
-                        if (
-                            "review_warning" in product.index
-                            and pd.notna(product["review_warning"])
-                            and str(product["review_warning"]).strip()
-                        ):
+                        if not best_match:
 
                             st.warning(
-                                f"⚠️ {product['review_warning']}"
+                                "Sorry, no suitable products were found."
                             )
 
-                        # -----------------------------------
-                        # Waterproof Warning
-                        # -----------------------------------
+                        else:
 
-                        elif requirements["attributes"].get(
-                            "waterproof"
-                        ):
+                            # Best Match
+                            st.markdown("## 🥇 Best Match")
 
-                            other_text = (
-                                str(other_row["description"])
-                                + " "
-                                + str(other_row["review_snippets"])
-                            ).lower()
+                            display_product(
+                                best_match,
+                                requirements=requirements
+                            )
 
-                            if (
-                                "not waterproof" in other_text
-                                or "not specifically waterproof"
-                                in other_text
-                                or "feet get wet quickly" in other_text
-                                or "not suitable for rainy weather"
-                                in other_text
-                            ):
+                            # Backend messages
+                            messages = data.get("messages", [])
 
-                                st.warning(
-                                    "⚠️ This product may not be "
-                                    "suitable for rainy conditions."
-                                )
+                            for message in messages:
+                                st.info(message)
 
-                            elif "waterproof" not in other_text:
+                            # Other Options
+                            if other_options:
 
-                                st.warning(
-                                    "⚠️ Waterproof capability is "
-                                    "not clearly mentioned."
-                                )
+                                st.markdown("---")
+                                st.markdown("## Other Options")
 
-                # -----------------------------------
-                # Earbuds Upsell
-                # -----------------------------------
+                                for product in other_options:
 
-                earbuds_query = (
-                    "earbuds" in query.lower()
-                    or "earbud" in query.lower()
-                    or "earphones" in query.lower()
+                                    with st.container():
+
+                                        display_product(
+                                            product,
+                                            requirements=requirements
+                                        )
+
+                                        st.divider()
+
+                            # Optional Upgrade
+                            upgrade = data.get("optional_upgrade")
+
+                            if upgrade:
+
+                                st.markdown("## 💡 Optional Upgrade")
+
+                                if isinstance(upgrade, dict):
+                                    display_product(upgrade)
+                                else:
+                                    st.write(upgrade)
+
+                            # Save assistant response
+                            assistant_text = (
+                                f"Best Match: {best_match.get('title', 'Product')}"
+                            )
+
+                            st.session_state.messages.append({
+                                "role": "assistant",
+                                "content": assistant_text
+                            })
+
+            except requests.exceptions.Timeout:
+
+                st.error(
+                    "The backend is taking too long to respond. "
+                    "Please try again."
                 )
 
-                if earbuds_query:
+            except requests.exceptions.ConnectionError:
 
-                    lite = df[
-                        df["title"]
-                        .astype(str)
-                        .str.lower()
-                        .str.contains(
-                            "sonicpulse lite",
-                            regex=False
-                        )
-                    ]
+                st.error(
+                    "Unable to connect to the backend API. "
+                    "Please check the deployment."
+                )
 
-                    pro = df[
-                        df["title"]
-                        .astype(str)
-                        .str.lower()
-                        .str.contains(
-                            "sonicpulse pro",
-                            regex=False
-                        )
-                    ]
+            except requests.exceptions.HTTPError as error:
 
-                    if not lite.empty and not pro.empty:
+                st.error(
+                    f"Backend API error: {error}"
+                )
 
-                        lite_price = float(
-                            lite.iloc[0]["price_usd"]
-                        )
+            except Exception as error:
 
-                        pro_price = float(
-                            pro.iloc[0]["price_usd"]
-                        )
+                st.error(
+                    f"Something went wrong: {error}"
+                )
 
-                        extra_price = (
-                            pro_price - lite_price
-                        )
 
-                        st.write("### 💡 Optional Upgrade")
+# -----------------------------------------
+# FOOTER
+# -----------------------------------------
 
-                        st.write(
-                            f"**{pro.iloc[0]['title']}**"
-                        )
+st.markdown("---")
 
-                        st.write(
-                            f"Upgrade for "
-                            f"**${extra_price:.2f} more**."
-                        )
-
-                        st.write(
-                            "Why: The Pro model adds active "
-                            "noise cancellation, transparency "
-                            "mode, and up to 30 hours of "
-                            "battery life."
-                        )
-
+st.caption(
+    "Powered by FastAPI, Python and Streamlit"
+)
