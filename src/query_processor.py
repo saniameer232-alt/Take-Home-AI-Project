@@ -1,3 +1,4 @@
+
 import re
 
 
@@ -106,9 +107,17 @@ def process_query(query):
     product_name = None
 
     if review_query and "about" in query:
+
         after_about = query.split("about", 1)[1].strip()
 
-        # Remove common words after the product name
+        # Remove common question endings and punctuation
+        after_about = re.sub(
+            r"[?.!,;:]+$",
+            "",
+            after_about
+        ).strip()
+
+        # Remove common words after product name
         product_name = re.split(
             r"\b(in|on|for|with|regarding|reviews?)\b",
             after_about,

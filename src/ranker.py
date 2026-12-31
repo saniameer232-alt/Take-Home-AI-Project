@@ -1,11 +1,70 @@
 
+import re
 import pandas as pd
+
 from src.retriever import retrieve_products
+from src.query_processor import process_query
 
 
 # Load dataset
 df = pd.read_csv("data/amazon_dataset_curated.csv")
 
+
+# -----------------------------------------
+# PRODUCT NAME MATCHING HELPERS
+# -----------------------------------------
+
+def normalize_product_tokens(text):
+    tokens = re.findall(
+        r"[a-z0-9]+",
+        str(text).lower()
+    )
+
+    normalized = []
+
+    for token in tokens:
+        if token == "shoes":
+            token = "shoe"
+        elif token == "sneakers":
+            token = "sneaker"
+        elif token == "earbuds":
+            token = "earbud"
+
+        normalized.append(token)
+
+    return normalized
+
+
+def find_product_name_matches(product_name):
+
+    query_tokens = normalize_product_tokens(
+        product_name
+    )
+
+    if not query_tokens:
+        return df.iloc[0:0].copy()
+
+    matches = []
+
+    for index, row in df.iterrows():
+
+        title_tokens = normalize_product_tokens(
+            row["title"]
+        )
+
+        # All meaningful query tokens must exist in title
+        if all(
+            token in title_tokens
+            for token in query_tokens
+        ):
+            matches.append(index)
+
+    return df.loc[matches].copy()
+
+
+# -----------------------------------------
+# PRODUCT TEXT
+# -----------------------------------------
 
 def get_product_text(row):
     return (
@@ -15,10 +74,16 @@ def get_product_text(row):
     ).lower()
 
 
+# -----------------------------------------
+# ATTRIBUTE CHECKING
+# -----------------------------------------
+
 def has_attribute(row, attribute):
+
     text = get_product_text(row)
 
     if attribute == "waterproof":
+
         negative_phrases = [
             "not waterproof",
             "not specifically waterproof",
@@ -29,7 +94,10 @@ def has_attribute(row, attribute):
             "got soaked",
         ]
 
-        if any(phrase in text for phrase in negative_phrases):
+        if any(
+            phrase in text
+            for phrase in negative_phrases
+        ):
             return False
 
         return "waterproof" in text
@@ -38,6 +106,7 @@ def has_attribute(row, attribute):
         return "lightweight" in text
 
     if attribute == "durable":
+
         durability_words = [
             "durable",
             "durability",
@@ -48,16 +117,26 @@ def has_attribute(row, attribute):
             "doesn't fall apart",
         ]
 
-        return any(word in text for word in durability_words)
+        return any(
+            word in text
+            for word in durability_words
+        )
 
     return False
 
 
+# -----------------------------------------
+# REVIEW CONFLICT CHECK
+# -----------------------------------------
+
 def check_review_conflict(row, requirements):
-    # Check only actual review snippets
-    review_text = str(row["review_snippets"]).lower()
+
+    review_text = str(
+        row["review_snippets"]
+    ).lower()
 
     if requirements["attributes"].get("waterproof"):
+
         negative_phrases = [
             "feet get wet quickly",
             "not suitable for rainy weather",
@@ -80,11 +159,17 @@ def check_review_conflict(row, requirements):
     return ""
 
 
+# -----------------------------------------
+# PRODUCT TYPE CHECK
+# -----------------------------------------
+
 def matches_product_type(row, product_type):
+
     title = str(row["title"]).lower()
     category = str(row["category"]).lower()
 
     if product_type == "running":
+
         return (
             category == "footwear"
             and (
@@ -99,6 +184,7 @@ def matches_product_type(row, product_type):
         )
 
     if product_type == "sneaker":
+
         return (
             category == "footwear"
             and (
@@ -113,13 +199,15 @@ def matches_product_type(row, product_type):
     return True
 
 
+# -----------------------------------------
+# QUERY TYPE FILTERING
+# -----------------------------------------
+
 def filter_by_query_type(results, query):
+
     query_lower = query.lower()
 
-    # -----------------------------------------
     # Wireless earbuds query
-    # -----------------------------------------
-
     earbuds_query = (
         "earbuds" in query_lower
         or "earbud" in query_lower
@@ -129,6 +217,7 @@ def filter_by_query_type(results, query):
     )
 
     if earbuds_query:
+
         title_lower = (
             results["title"]
             .astype(str)
@@ -143,19 +232,13 @@ def filter_by_query_type(results, query):
 
         return results[
             (category_lower == "electronics")
-            &
-            (
-                title_lower.str.contains(
-                    "earbuds",
-                    regex=False
-                )
+            & title_lower.str.contains(
+                "earbuds",
+                regex=False
             )
         ].copy()
 
-    # -----------------------------------------
     # Running shoe query
-    # -----------------------------------------
-
     running_query = (
         "running shoe" in query_lower
         or "running shoes" in query_lower
@@ -164,6 +247,7 @@ def filter_by_query_type(results, query):
     )
 
     if running_query:
+
         title_lower = (
             results["title"]
             .astype(str)
@@ -208,18 +292,14 @@ def filter_by_query_type(results, query):
             )
         ].copy()
 
-        return filtered
-
-    # -----------------------------------------
     # Sneaker query
-    # -----------------------------------------
-
     sneaker_query = (
         "sneaker" in query_lower
         or "sneakers" in query_lower
     )
 
     if sneaker_query:
+
         title_lower = (
             results["title"]
             .astype(str)
@@ -247,16 +327,14 @@ def filter_by_query_type(results, query):
             )
         ].copy()
 
-    # -----------------------------------------
     # Shoe query
-    # -----------------------------------------
-
     shoe_query = (
         "shoe" in query_lower
         or "shoes" in query_lower
     )
 
     if shoe_query:
+
         title_lower = (
             results["title"]
             .astype(str)
@@ -292,16 +370,16 @@ def filter_by_query_type(results, query):
     return results
 
 
+# -----------------------------------------
+# MAIN PRODUCT RANKING
+# -----------------------------------------
+
 def rank_products(query, top_k=5):
 
-    # Process query
-    requirements = __import__(
-        "src.query_processor",
-        fromlist=["process_query"]
-    ).process_query(query)
+    requirements = process_query(query)
 
     # -----------------------------------------
-    # Review-specific product filtering
+    # REVIEW-SPECIFIC PRODUCT MATCHING
     # -----------------------------------------
 
     review_query = requirements.get(
@@ -315,17 +393,9 @@ def rank_products(query, top_k=5):
 
     if review_query and product_name:
 
-        product_name_lower = product_name.lower()
-
-        title_matches = df[
-            df["title"]
-            .astype(str)
-            .str.lower()
-            .str.contains(
-                product_name_lower,
-                regex=False
-            )
-        ].copy()
+        title_matches = find_product_name_matches(
+            product_name
+        )
 
         if not title_matches.empty:
 
@@ -349,7 +419,7 @@ def rank_products(query, top_k=5):
             return results.head(top_k)
 
     # -----------------------------------------
-    # Normal retrieval
+    # NORMAL PRODUCT RETRIEVAL
     # -----------------------------------------
 
     candidates = retrieve_products(
@@ -363,7 +433,6 @@ def rank_products(query, top_k=5):
         )
     ].copy()
 
-    # Apply product-type filter
     results = filter_by_query_type(
         results,
         query
@@ -375,7 +444,7 @@ def rank_products(query, top_k=5):
     query_lower = query.lower()
 
     # -----------------------------------------
-    # Query types
+    # QUERY REQUIREMENTS
     # -----------------------------------------
 
     wants_running = (
@@ -405,7 +474,7 @@ def rank_products(query, top_k=5):
     has_explicit_budget = budget is not None
 
     # -----------------------------------------
-    # Score each product
+    # SCORE EACH PRODUCT
     # -----------------------------------------
 
     for index, row in results.iterrows():
@@ -470,18 +539,13 @@ def rank_products(query, top_k=5):
             ]:
                 continue
 
-            if has_attribute(
-                row,
-                attribute
-            ):
+            if has_attribute(row, attribute):
                 score += 3.0
             else:
                 score -= 4.0
 
         # Casual
-        if requirements["attributes"].get(
-            "casual"
-        ):
+        if requirements["attributes"].get("casual"):
 
             if "casual" in text:
                 score += 3.0
@@ -489,27 +553,17 @@ def rank_products(query, top_k=5):
                 score -= 2.0
 
         # Durable
-        if requirements["attributes"].get(
-            "durable"
-        ):
+        if requirements["attributes"].get("durable"):
 
-            if has_attribute(
-                row,
-                "durable"
-            ):
+            if has_attribute(row, "durable"):
                 score += 3.0
             else:
                 score -= 2.0
 
         # Waterproof
-        if requirements["attributes"].get(
-            "waterproof"
-        ):
+        if requirements["attributes"].get("waterproof"):
 
-            if has_attribute(
-                row,
-                "waterproof"
-            ):
+            if has_attribute(row, "waterproof"):
                 score += 5.0
             else:
                 score -= 6.0
@@ -557,9 +611,7 @@ def rank_products(query, top_k=5):
                 )
 
         # Budget
-        price = float(
-            row["price_usd"]
-        )
+        price = float(row["price_usd"])
 
         if has_explicit_budget:
 
@@ -568,9 +620,7 @@ def rank_products(query, top_k=5):
 
             else:
 
-                difference = (
-                    price - budget
-                )
+                difference = price - budget
 
                 if difference <= 10:
                     score -= 8.0
@@ -582,9 +632,7 @@ def rank_products(query, top_k=5):
                     score -= 18.0
 
         # Rating
-        rating = float(
-            row["average_rating"]
-        )
+        rating = float(row["average_rating"])
 
         score += rating / 20.0
 
@@ -594,7 +642,7 @@ def rank_products(query, top_k=5):
         ] = score
 
     # -----------------------------------------
-    # Budget priority
+    # BUDGET PRIORITY / FINAL SORTING
     # -----------------------------------------
 
     if has_explicit_budget:
@@ -632,12 +680,13 @@ def rank_products(query, top_k=5):
     return results.head(top_k)
 
 
+# -----------------------------------------
+# RECOMMEND PRODUCTS
+# -----------------------------------------
+
 def recommend_products(query, top_k=5):
 
-    requirements = __import__(
-        "src.query_processor",
-        fromlist=["process_query"]
-    ).process_query(query)
+    requirements = process_query(query)
 
     # -----------------------------------------
     # REVIEW-ONLY QUERY
@@ -648,20 +697,9 @@ def recommend_products(query, top_k=5):
         and requirements.get("product_name")
     ):
 
-        product_name = (
+        matching_products = find_product_name_matches(
             requirements["product_name"]
-            .lower()
         )
-
-        matching_products = df[
-            df["title"]
-            .astype(str)
-            .str.lower()
-            .str.contains(
-                product_name,
-                regex=False
-            )
-        ].copy()
 
         print("\nReview Results:\n")
 
@@ -692,19 +730,13 @@ def recommend_products(query, top_k=5):
                 review.strip()
                 for review in review_text.split("|")
                 if review.strip()
+                and review_text.lower() != "nan"
             ]
-
-            if not reviews:
-                reviews = [
-                    review_text.strip()
-                ]
 
             for review in reviews:
                 print(f"- {review}")
 
-            if requirements[
-                "attributes"
-            ].get("waterproof"):
+            if requirements["attributes"].get("waterproof"):
 
                 text = review_text.lower()
 
@@ -734,9 +766,7 @@ def recommend_products(query, top_k=5):
 
             print()
 
-        return matching_products.head(
-            top_k
-        )
+        return matching_products.head(top_k)
 
     # -----------------------------------------
     # NORMAL RECOMMENDATION
@@ -757,12 +787,10 @@ def recommend_products(query, top_k=5):
 
         return results
 
-    budget = requirements.get(
-        "budget"
-    )
+    budget = requirements.get("budget")
 
     # -----------------------------------------
-    # Budget query
+    # BUDGET QUERY
     # -----------------------------------------
 
     if budget is not None:
@@ -781,29 +809,14 @@ def recommend_products(query, top_k=5):
 
             best = within_budget.iloc[0]
 
-            price = float(
-                best["price_usd"]
-            )
+            price = float(best["price_usd"])
+            rating = float(best["average_rating"])
 
-            rating = float(
-                best["average_rating"]
-            )
+            remaining = budget - price
 
-            remaining = (
-                budget - price
-            )
-
-            print(
-                f"\n{best['title']}"
-            )
-
-            print(
-                f"Price: ${price:.2f}"
-            )
-
-            print(
-                f"Rating: {rating:.1f}"
-            )
+            print(f"\n{best['title']}")
+            print(f"Price: ${price:.2f}")
+            print(f"Rating: {rating:.1f}")
 
             print(
                 f"Within your ${budget:.2f} "
@@ -819,37 +832,18 @@ def recommend_products(query, top_k=5):
 
             if len(within_budget) > 1:
 
-                print(
-                    "\nOther Matches:"
-                )
+                print("\nOther Matches:")
 
-                for _, product in within_budget.iloc[
-                    1:
-                ].iterrows():
+                for _, product in within_budget.iloc[1:].iterrows():
 
-                    price = float(
-                        product["price_usd"]
-                    )
+                    price = float(product["price_usd"])
+                    rating = float(product["average_rating"])
 
-                    rating = float(
-                        product["average_rating"]
-                    )
+                    remaining = budget - price
 
-                    remaining = (
-                        budget - price
-                    )
-
-                    print(
-                        f"\n{product['title']}"
-                    )
-
-                    print(
-                        f"Price: ${price:.2f}"
-                    )
-
-                    print(
-                        f"Rating: {rating:.1f}"
-                    )
+                    print(f"\n{product['title']}")
+                    print(f"Price: ${price:.2f}")
+                    print(f"Rating: {rating:.1f}")
 
                     print(
                         f"Within budget by "
@@ -858,56 +852,34 @@ def recommend_products(query, top_k=5):
 
         if not over_budget.empty:
 
-            print(
-                "\nBetter Options:"
-            )
+            print("\nBetter Options:")
 
             shown = 0
 
             for _, product in over_budget.iterrows():
 
-                price = float(
-                    product["price_usd"]
-                )
+                price = float(product["price_usd"])
+                rating = float(product["average_rating"])
 
-                rating = float(
-                    product["average_rating"]
-                )
-
-                over_amount = (
-                    price - budget
-                )
+                over_amount = price - budget
 
                 if over_amount <= 25:
 
-                    print(
-                        f"\n{product['title']}"
-                    )
-
-                    print(
-                        f"Price: ${price:.2f}"
-                    )
-
-                    print(
-                        f"Rating: {rating:.1f}"
-                    )
+                    print(f"\n{product['title']}")
+                    print(f"Price: ${price:.2f}")
+                    print(f"Rating: {rating:.1f}")
 
                     print(
                         f"${over_amount:.2f} over your "
                         f"${budget:.2f} budget, "
-                        f"but this is a strong "
-                        f"matching option."
+                        "but this is a strong matching option."
                     )
 
-                    if product[
-                        "review_warning"
-                    ]:
+                    if product["review_warning"]:
 
                         print(
                             "Warning: "
-                            + product[
-                                "review_warning"
-                            ]
+                            + product["review_warning"]
                         )
 
                     shown += 1
@@ -920,16 +892,14 @@ def recommend_products(query, top_k=5):
                 )
 
     # -----------------------------------------
-    # No budget
+    # NO BUDGET
     # -----------------------------------------
 
     else:
 
         for _, product in results.iterrows():
 
-            print(
-                f"\n{product['title']}"
-            )
+            print(f"\n{product['title']}")
 
             print(
                 f"Price: "
@@ -941,15 +911,11 @@ def recommend_products(query, top_k=5):
                 f"{product['average_rating']}"
             )
 
-            if product[
-                "review_warning"
-            ]:
+            if product["review_warning"]:
 
                 print(
                     "Warning: "
-                    + product[
-                        "review_warning"
-                    ]
+                    + product["review_warning"]
                 )
 
     # -----------------------------------------
@@ -986,41 +952,24 @@ def recommend_products(query, top_k=5):
             )
         ]
 
-        if (
-            not lite.empty
-            and not pro.empty
-        ):
+        if not lite.empty and not pro.empty:
 
-            lite_price = float(
-                lite.iloc[0]["price_usd"]
-            )
+            lite_price = float(lite.iloc[0]["price_usd"])
+            pro_price = float(pro.iloc[0]["price_usd"])
 
-            pro_price = float(
-                pro.iloc[0]["price_usd"]
-            )
+            extra_price = pro_price - lite_price
 
-            extra_price = (
-                pro_price - lite_price
-            )
+            print("\nOptional Upgrade:")
+            print(f"{pro.iloc[0]['title']}")
 
             print(
-                "\nOptional Upgrade:"
-            )
-
-            print(
-                f"{pro.iloc[0]['title']}"
-            )
-
-            print(
-                f"Upgrade for "
-                f"${extra_price:.2f} more."
+                f"Upgrade for ${extra_price:.2f} more."
             )
 
             print(
                 "Why: The Pro model adds active "
                 "noise cancellation, transparency "
-                "mode, and up to 30 hours of "
-                "battery life."
+                "mode, and up to 30 hours of battery life."
             )
 
     return results

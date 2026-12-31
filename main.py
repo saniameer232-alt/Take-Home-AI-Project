@@ -1,3 +1,4 @@
+
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -72,7 +73,8 @@ def recommend(request: RecommendationRequest):
             }
 
         def product_details(product):
-            return {
+
+            details = {
                 "product_id": str(product["product_id"]),
                 "title": str(product["title"]),
                 "price_usd": float(product["price_usd"]),
@@ -85,7 +87,26 @@ def recommend(request: RecommendationRequest):
                 )
             }
 
+            # Include actual customer reviews for review queries
+            if requirements.get("review_query"):
+
+                review_text = str(
+                    product.get("review_snippets", "")
+                )
+
+                if review_text.lower() == "nan":
+                    review_text = ""
+
+                details["reviews"] = [
+                    review.strip()
+                    for review in review_text.split("|")
+                    if review.strip()
+                ]
+
+            return details
+
         def waterproof_message(product):
+
             if not requirements["attributes"].get("waterproof"):
                 return ""
 
@@ -163,8 +184,11 @@ def recommend(request: RecommendationRequest):
         other_options = []
 
         for _, product in ranked.iloc[1:].iterrows():
+
             details = product_details(product)
+
             details["waterproof_message"] = waterproof_message(product)
+
             other_options.append(details)
 
         earbuds_query = any(
@@ -175,6 +199,7 @@ def recommend(request: RecommendationRequest):
         optional_upgrade = None
 
         if earbuds_query:
+
             lite = df[
                 df["title"].astype(str).str.lower().str.contains(
                     "sonicpulse lite",
@@ -190,6 +215,7 @@ def recommend(request: RecommendationRequest):
             ]
 
             if not lite.empty and not pro.empty:
+
                 lite_price = float(lite.iloc[0]["price_usd"])
                 pro_price = float(pro.iloc[0]["price_usd"])
 
@@ -216,8 +242,8 @@ def recommend(request: RecommendationRequest):
         }
 
     except Exception as error:
+
         raise HTTPException(
             status_code=500,
             detail=str(error)
         )
-
